@@ -151,6 +151,67 @@ class RecordSearchHttpTest {
     }
 
     @Test
+    void filtersOnLanguageAndDerivationSource() {
+        String derived =
+                """
+                {"id":"urn:search:derived","type":"ProvenanceRecord","name":"Derived",
+                 "inLanguage":["de-AT"],"wasDerivedFrom":["urn:search:dataset-a"]}
+                """;
+        given().contentType("application/ld+json")
+                .body(derived.getBytes(StandardCharsets.UTF_8))
+                .post("/records")
+                .then()
+                .statusCode(anyOf(is(200), is(201)));
+
+        // Language tags match whatever their case.
+        for (String language : new String[] {"de-AT", "de-at"}) {
+            given().queryParam("type", "ProvenanceRecord")
+                    .queryParam("status", "INCOMPLETE")
+                    .queryParam("language", language)
+                    .get("/records")
+                    .then()
+                    .statusCode(200)
+                    .body("records.qualifiedName", contains("urn:search:derived"));
+        }
+        given().queryParam("type", "ProvenanceRecord")
+                .queryParam("status", "INCOMPLETE")
+                .queryParam("derivedFrom", "urn:search:dataset-a")
+                .get("/records")
+                .then()
+                .statusCode(200)
+                .body("records.qualifiedName", contains("urn:search:derived"));
+        given().queryParam("type", "ProvenanceRecord")
+                .queryParam("status", "INCOMPLETE")
+                .queryParam("derivedFrom", "urn:search:dataset-unknown")
+                .get("/records")
+                .then()
+                .statusCode(200)
+                .body("records", empty());
+    }
+
+    @Test
+    void rejectsMoreThanAHundredValuesOfOneFacet() {
+        for (String parameter :
+                new String[] {"license", "trainingDataset", "creatorName", "custodyAgent", "language", "derivedFrom"}) {
+            var values = java.util.stream.IntStream.range(0, 101)
+                    .mapToObj(i -> "v" + i)
+                    .toList();
+            given().queryParam("type", "ProvenanceRecord")
+                    .queryParam("status", "INCOMPLETE")
+                    .queryParam(parameter, values)
+                    .get("/records")
+                    .then()
+                    .statusCode(400);
+            given().queryParam("type", "ProvenanceRecord")
+                    .queryParam("status", "INCOMPLETE")
+                    .queryParam(parameter, values.subList(0, 100))
+                    .get("/records")
+                    .then()
+                    .statusCode(200);
+        }
+    }
+
+    @Test
     void appliesTheLimitAndReportsIt() {
         given().queryParam("type", "ProvenanceRecord")
                 .queryParam("status", "INCOMPLETE")

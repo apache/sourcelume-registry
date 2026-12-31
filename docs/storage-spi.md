@@ -351,9 +351,12 @@ does not infer the model's license from those datasets or verify the claim.
 `GET /records` exposes the same query over HTTP, so every backend answers it the
 same way: `type` and `status` are required, `limit` defaults to 100, and the
 facet filters are the repeatable parameters `license`, `trainingDataset`,
-`creatorName` and `custodyAgent`. Values of one facet match any of them (OR),
-different facets must all match (AND). The endpoint answers with the stored
-records but does not resolve `trainingData` or `custodyChain` references — that
+`creatorName`, `custodyAgent`, `language` and `derivedFrom`, with at most 100
+values each. Values of one facet match any of them (OR), different facets must
+all match (AND). Facet values match exactly, except language tags: BCP 47 is
+case-insensitive, so `RecordFacets` holds them in lower case, and there is no
+range matching (`de` does not match `de-AT`). The endpoint answers with the stored
+records but does not resolve `trainingData`, `custodyChain` or `wasDerivedFrom` references — that
 would cost one backend lookup per reference per hit; `GET /records/{id}` returns
 the resolved view for a single record.
 

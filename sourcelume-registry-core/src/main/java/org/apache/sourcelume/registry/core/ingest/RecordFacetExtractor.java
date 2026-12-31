@@ -37,9 +37,14 @@ final class RecordFacetExtractor {
             if (type == RecordType.PROVENANCE_RECORD) {
                 add(facets, RecordFacet.LICENSE, record.path("license"));
                 addArray(facets, RecordFacet.CUSTODY_AGENT, record.path("custodyChain"), "agent");
+                addValues(facets, RecordFacet.LANGUAGE, record.path("inLanguage"));
+                addValues(facets, RecordFacet.DERIVED_FROM, record.path("wasDerivedFrom"));
             }
             if (type == RecordType.TRAINING_PROVENANCE_RECORD) {
                 addArray(facets, RecordFacet.TRAINING_DATASET, record.path("trainingData"), "dataset");
+                for (JsonNode entry : record.path("trainingData")) {
+                    addValues(facets, RecordFacet.LANGUAGE, entry.path("inLanguage"));
+                }
             }
             return facets.build();
         } catch (JsonProcessingException e) {
@@ -50,6 +55,11 @@ final class RecordFacetExtractor {
     private static void addArray(RecordFacets.Builder facets, RecordFacet facet, JsonNode array, String field) {
         if (!array.isArray()) return;
         for (JsonNode item : array) add(facets, facet, item.path(field));
+    }
+
+    private static void addValues(RecordFacets.Builder facets, RecordFacet facet, JsonNode array) {
+        if (!array.isArray()) return;
+        for (JsonNode item : array) add(facets, facet, item);
     }
 
     private static void add(RecordFacets.Builder facets, RecordFacet facet, JsonNode value) {

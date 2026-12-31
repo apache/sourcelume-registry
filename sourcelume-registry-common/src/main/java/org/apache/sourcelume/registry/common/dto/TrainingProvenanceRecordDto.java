@@ -193,6 +193,7 @@ public class TrainingProvenanceRecordDto {
         private String phase;
         private Long tokens;
         private Double share;
+        private List<String> inLanguage;
 
         public TrainingDataEntryDto() {}
 
@@ -226,6 +227,14 @@ public class TrainingProvenanceRecordDto {
 
         public void setShare(Double share) {
             this.share = share;
+        }
+
+        public List<String> getInLanguage() {
+            return inLanguage;
+        }
+
+        public void setInLanguage(List<String> inLanguage) {
+            this.inLanguage = inLanguage;
         }
     }
 }
