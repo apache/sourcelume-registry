@@ -41,6 +41,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import org.apache.sourcelume.registry.common.dto.CustodyEventDto;
+import org.apache.sourcelume.registry.common.dto.ProvenanceRecordDto;
 import org.apache.sourcelume.registry.common.dto.RecordType;
 import org.apache.sourcelume.registry.common.dto.TrainingProvenanceRecordDto.TrainingDataEntryDto;
 import org.apache.sourcelume.registry.common.mapper.ProvenanceRecordMapper;
@@ -127,8 +128,9 @@ public class IngestResource {
             summary = "Search stored records by type, status and facets",
             description = "Returns the records of one logical type in one validation status. Facet values of"
                     + " the same facet match any of them (OR), different facets must all match (AND)."
-                    + " Filtering happens before the limit is applied. References are not resolved here;"
-                    + " use GET /records/{id} for a record with its trainingData or custodyChain state.")
+                    + " Each facet takes at most 100 values. Filtering happens before the limit is applied."
+                    + " References are not resolved here; use GET /records/{id} for a record with its"
+                    + " trainingData, custodyChain or wasDerivedFrom state.")
     @APIResponse(
             responseCode = "200",
             description = "The matching records, up to the requested limit",
@@ -160,13 +162,23 @@ public class IngestResource {
                     List<String> creatorNames,
             @Parameter(description = "Exact custodyChain agent IRI; repeat to match any of several")
                     @QueryParam("custodyAgent")
-                    List<String> custodyAgents) {
+                    List<String> custodyAgents,
+            @Parameter(
+                            description = "Exact BCP 47 tag, ignoring case (de does not match de-AT), of a"
+                                    + " dataset's or a model's trainingData inLanguage; repeat to match any of several")
+                    @QueryParam("language")
+                    List<String> languages,
+            @Parameter(description = "Exact wasDerivedFrom IRI; repeat to match any of several")
+                    @QueryParam("derivedFrom")
+                    List<String> derivationSources) {
         RecordFacets.Builder facets = RecordFacets.builder();
         try {
             addFacetValues(facets, RecordFacet.LICENSE, licenses);
             addFacetValues(facets, RecordFacet.TRAINING_DATASET, trainingDatasets);
             addFacetValues(facets, RecordFacet.CREATOR_NAME, creatorNames);
             addFacetValues(facets, RecordFacet.CUSTODY_AGENT, custodyAgents);
+            addFacetValues(facets, RecordFacet.LANGUAGE, languages);
+            addFacetValues(facets, RecordFacet.DERIVED_FROM, derivationSources);
         } catch (IllegalArgumentException e) {
             return badRequest(e.getMessage());
         }
@@ -185,13 +197,18 @@ public class IngestResource {
 
         List<RecordResponse> found = new ArrayList<>();
         for (StoredRecord stored : search.search(query)) {
-            found.add(RecordResponse.of(stored.record(), null, null, objectMapper));
+            found.add(RecordResponse.summary(stored.record(), objectMapper));
         }
         return Response.ok(new SearchResponse(found, query.limit())).build();
     }
 
+    private static final int MAX_FACET_VALUES = 100;
+
     private static void addFacetValues(RecordFacets.Builder facets, RecordFacet facet, List<String> values) {
         if (values == null) return;
+        if (values.size() > MAX_FACET_VALUES) {
+            throw new IllegalArgumentException("A search facet takes at most " + MAX_FACET_VALUES + " values");
+        }
         for (String value : values) {
             facets.add(facet, value);
         }
@@ -523,20 +540,26 @@ public class IngestResource {
         if (stored.validation() == null
                 || stored.validation().status() != RecordStatus.VALIDATED
                 || stored.document() == null) {
-            return Response.ok(RecordResponse.of(stored, null, null, objectMapper))
-                    .build();
+            return Response.ok(RecordResponse.summary(stored, objectMapper)).build();
         }
         if (RecordType.TRAINING_PROVENANCE_RECORD.typeName().equals(stored.type())) {
             return Response.ok(RecordResponse.of(
-                            stored, resolveTrainingData(stored.document().text()), null, objectMapper))
+                            stored, null, resolveTrainingData(stored.document().text()), null, null, objectMapper))
                     .build();
         }
         if (RecordType.PROVENANCE_RECORD.typeName().equals(stored.type())) {
+            ProvenanceRecordDto dataset =
+                    ProvenanceRecordMapper.map(stored.document().text());
             return Response.ok(RecordResponse.of(
-                            stored, null, resolveCustodyChain(stored.document().text()), objectMapper))
+                            stored,
+                            dataset.getInLanguage(),
+                            null,
+                            resolveCustodyChain(dataset.getCustodyChain()),
+                            resolveDerivation(dataset.getWasDerivedFrom()),
+                            objectMapper))
                     .build();
         }
-        return Response.ok(RecordResponse.of(stored, null, null, objectMapper)).build();
+        return Response.ok(RecordResponse.summary(stored, objectMapper)).build();
     }
 
     @GET
@@ -723,6 +746,7 @@ public class IngestResource {
                     entry.getPhase(),
                     entry.getTokens(),
                     entry.getShare(),
+                    entry.getInLanguage(),
                     state.recordStatus(),
                     state.lookupFailedFlag()));
         }
@@ -737,8 +761,7 @@ public class IngestResource {
      * agent that is not a record, such as an organization's homepage.
      * Nothing is stored on the dataset entity.
      */
-    private List<CustodyEventResponse> resolveCustodyChain(String rawJsonLd) {
-        List<CustodyEventDto> events = ProvenanceRecordMapper.map(rawJsonLd).getCustodyChain();
+    private List<CustodyEventResponse> resolveCustodyChain(List<CustodyEventDto> events) {
         if (events == null) {
             return null;
         }
@@ -758,6 +781,23 @@ public class IngestResource {
                     state.lookupFailedFlag()));
         }
         return resolved;
+    }
+
+    /**
+     * Resolves a dataset record's {@code wasDerivedFrom} references at read time: one hop, to
+     * dataset records only. Null when the record names no sources.
+     */
+    private List<DerivationResponse> resolveDerivation(List<String> sources) {
+        if (sources == null) {
+            return null;
+        }
+        Map<String, RecordState> states = lookUpRecords(sources, List.of(RecordType.PROVENANCE_RECORD.typeName()));
+        return sources.stream()
+                .map(source -> new DerivationResponse(
+                        source,
+                        states.get(source).recordStatus(),
+                        states.get(source).lookupFailedFlag()))
+                .toList();
     }
 
     /** Resolves distinct references through authoritative batch reads; a failure marks the whole read. */
@@ -885,17 +925,26 @@ public class IngestResource {
             String modelUri,
             String modelVersion,
             String disclosure,
+            List<String> inLanguage,
             List<TrainingDataResponse> trainingData,
             List<CustodyEventResponse> custodyChain,
+            List<DerivationResponse> wasDerivedFrom,
             String validationIssues,
             String sha256,
             String validatedBy,
             String validatedAt) {
 
+        /** The stored attributes alone, without anything read from the document or looked up. */
+        static RecordResponse summary(RecordEnvelope record, ObjectMapper objectMapper) {
+            return of(record, null, null, null, null, objectMapper);
+        }
+
         static RecordResponse of(
                 RecordEnvelope record,
+                List<String> inLanguage,
                 List<TrainingDataResponse> trainingData,
                 List<CustodyEventResponse> custodyChain,
+                List<DerivationResponse> wasDerivedFrom,
                 ObjectMapper objectMapper) {
             ValidationMetadata validation = record.validation();
             String issues = null;
@@ -917,8 +966,10 @@ public class IngestResource {
                     attributes.modelUri(),
                     attributes.modelVersion(),
                     attributes.disclosure(),
+                    inLanguage,
                     trainingData,
                     custodyChain,
+                    wasDerivedFrom,
                     issues,
                     record.document() == null ? null : record.document().sha256(),
                     validation == null ? null : validation.validatedBy(),
@@ -937,7 +988,21 @@ public class IngestResource {
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record TrainingDataResponse(
-            String dataset, String phase, Long tokens, Double share, RecordStatus recordStatus, Boolean lookupFailed) {}
+            String dataset,
+            String phase,
+            Long tokens,
+            Double share,
+            List<String> inLanguage,
+            RecordStatus recordStatus,
+            Boolean lookupFailed) {}
+
+    /**
+     * Wire DTO for one {@code wasDerivedFrom} source of a dataset record, with the state of the
+     * provenance record that IRI denotes; {@code recordStatus} and {@code lookupFailed} as for
+     * {@link TrainingDataResponse}.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record DerivationResponse(String dataset, RecordStatus recordStatus, Boolean lookupFailed) {}
 
     /**
      * Wire DTO for one {@code custodyChain} event of a dataset record: the
