@@ -132,10 +132,13 @@ Both distributions expose the same record API on port `8082`:
 | `GET /records/{id}/attachments/{name}` | Retrieve one attachment exactly as uploaded |
 
 Search requires `type` and `status` and accepts the repeatable facet filters
-`license`, `trainingDataset`, `creatorName` and `custodyAgent`:
+`license`, `trainingDataset`, `creatorName`, `custodyAgent`, `language` and
+`derivedFrom` (at most 100 values each):
 
 ```bash
 curl -s "http://localhost:8082/records?type=TrainingProvenanceRecord&status=VALIDATED&trainingDataset=https://example.org/records/dataset-a" | jq .
+curl -s "http://localhost:8082/records?type=ProvenanceRecord&status=VALIDATED&language=da" | jq .
+curl -s "http://localhost:8082/records?type=ProvenanceRecord&status=VALIDATED&derivedFrom=https://example.org/records/dataset-a" | jq .
 ```
 
 For example, submit a record and use the returned `Location` header to read it:

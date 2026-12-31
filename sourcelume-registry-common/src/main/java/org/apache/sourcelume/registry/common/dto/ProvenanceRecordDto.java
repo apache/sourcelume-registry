@@ -77,6 +77,10 @@ public class ProvenanceRecordDto {
     @Valid
     private List<CustodyEventDto> custodyChain;
 
+    private List<String> inLanguage;
+
+    private List<String> wasDerivedFrom;
+
     public ProvenanceRecordDto() {}
 
     public Object getContext() {
@@ -235,5 +239,21 @@ public class ProvenanceRecordDto {
                 + identifier + '\'' + ", name='"
                 + name + '\'' + ", license='"
                 + license + '\'' + '}';
+    }
+
+    public List<String> getInLanguage() {
+        return inLanguage;
+    }
+
+    public void setInLanguage(List<String> inLanguage) {
+        this.inLanguage = inLanguage;
+    }
+
+    public List<String> getWasDerivedFrom() {
+        return wasDerivedFrom;
+    }
+
+    public void setWasDerivedFrom(List<String> wasDerivedFrom) {
+        this.wasDerivedFrom = wasDerivedFrom;
     }
 }

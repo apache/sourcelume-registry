@@ -419,6 +419,34 @@ public abstract class RecordStoreContract {
     }
 
     @Test
+    void searchFiltersLanguageAndDerivationSource() throws Exception {
+        var input = record("urn:derived", "ProvenanceRecord", "{}", RecordStatus.INCOMPLETE);
+        StoredRecord stored = write(
+                        RecordEnvelope.builder()
+                                .id(input.id())
+                                .type(input.type())
+                                .document(input.document())
+                                .validation(input.validation())
+                                .facets(RecordFacets.builder()
+                                        .add(RecordFacet.LANGUAGE, "de-AT")
+                                        .add(RecordFacet.DERIVED_FROM, "urn:source")
+                                        .build())
+                                .build(),
+                        WriteCondition.absent())
+                .stored();
+        awaitSearch(
+                SearchQuery.builder()
+                        .type("ProvenanceRecord")
+                        .status(RecordStatus.INCOMPLETE)
+                        .facets(RecordFacets.builder()
+                                .add(RecordFacet.LANGUAGE, "DE-at")
+                                .add(RecordFacet.DERIVED_FROM, "urn:source")
+                                .build())
+                        .build(),
+                found -> assertEquals(List.of(stored), found));
+    }
+
+    @Test
     void searchAppliesLimitAfterFacetFiltering() throws Exception {
         Map<RecordFacets, List<StoredRecord>> groups = new LinkedHashMap<>();
         for (String creator : List.of("Team A", "Team B")) {

@@ -23,7 +23,10 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 
-/** Exact, case-sensitive values. Search uses OR within each facet and AND across facets. */
+/**
+ * Exact, case-sensitive values, except {@link RecordFacet#LANGUAGE}: BCP 47 tags are case-insensitive
+ * and are held in lower case. Search uses OR within each facet and AND across facets.
+ */
 public record RecordFacets(Map<RecordFacet, Set<String>> values) {
     public RecordFacets {
         var copy = new EnumMap<RecordFacet, Set<String>>(RecordFacet.class);
@@ -35,7 +38,7 @@ public record RecordFacets(Map<RecordFacet, Set<String>> values) {
                         || value.isBlank()
                         || !java.nio.charset.StandardCharsets.UTF_8.newEncoder().canEncode(value))
                     throw new IllegalArgumentException("Facet values must be nonblank Unicode text");
-                unique.add(value);
+                unique.add(facet == RecordFacet.LANGUAGE ? value.toLowerCase(java.util.Locale.ROOT) : value);
             }
             if (unique.isEmpty()) throw new IllegalArgumentException("A facet must contain at least one value");
             copy.put(facet, Collections.unmodifiableSet(unique));
