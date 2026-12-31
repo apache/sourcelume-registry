@@ -20,6 +20,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -208,6 +210,67 @@ class ShaclRecordValidatorTest {
         ValidationResult result = validator.validate(record("malformed.json"));
         assertFalse(result.conforms());
         assertTrue(result.issues().get(0).message().contains("Not valid JSON"));
+    }
+
+    @Test
+    void invalidLanguageTagFails() throws IOException {
+        ValidationResult result = validator.validate(
+                datasetWithLanguageAndDerivation("not a language!", "https://example.org/datasets/source"));
+        assertFalse(result.conforms());
+        assertTrue(result.issues().stream().anyMatch(i -> i.path().contains("inLanguage")));
+    }
+
+    @Test
+    void literalDerivationFails() throws IOException {
+        ObjectMapper mapper = new ObjectMapper();
+        ObjectNode doc = (ObjectNode) mapper.readTree(record("valid-minimal.jsonld"));
+        doc.put("http://www.w3.org/ns/prov#wasDerivedFrom", "not an identifier");
+        ValidationResult result = validator.validate(mapper.writeValueAsString(doc));
+        assertFalse(result.conforms());
+        assertTrue(result.issues().stream().anyMatch(i -> i.path().contains("wasDerivedFrom")));
+    }
+
+    @Test
+    void invalidTrainingLanguageTagFails() throws IOException {
+        ValidationResult result = validator.validate(trainingWithLanguage("not a language!"));
+        assertFalse(result.conforms());
+        assertEquals(1, result.issues().size(), () -> String.valueOf(result.issues()));
+        // Jena reports a nested entry-shape violation at the parent trainingData path.
+        assertTrue(
+                result.issues().stream()
+                        .anyMatch(i ->
+                                i.path().contains("trainingData") && i.message().contains("TrainingDataEntryShape")),
+                () -> String.valueOf(result.issues()));
+    }
+
+    @Test
+    void languageAndDerivationFieldsConform() throws IOException {
+        ValidationResult result =
+                validator.validate(datasetWithLanguageAndDerivation("fi", "https://example.org/datasets/source"));
+        assertTrue(result.conforms(), () -> String.valueOf(result.issues()));
+    }
+
+    @Test
+    void trainingLanguageConforms() throws IOException {
+        ValidationResult result = validator.validate(trainingWithLanguage("fi"));
+        assertTrue(result.conforms(), () -> String.valueOf(result.issues()));
+    }
+
+    private static String datasetWithLanguageAndDerivation(String language, String derivation) throws IOException {
+        ObjectMapper mapper = new ObjectMapper();
+        ObjectNode doc = (ObjectNode) mapper.readTree(record("valid-minimal.jsonld"));
+        doc.putArray("inLanguage").add(language);
+        doc.putArray("wasDerivedFrom").add(derivation);
+        return mapper.writeValueAsString(doc);
+    }
+
+    private static String trainingWithLanguage(String language) throws IOException {
+        ObjectMapper mapper = new ObjectMapper();
+        ObjectNode doc = (ObjectNode) mapper.readTree(record("valid-training-minimal.jsonld"));
+        ArrayNode trainingData = (ArrayNode) doc.get("trainingData");
+        ObjectNode entry = (ObjectNode) trainingData.get(0);
+        entry.putArray("inLanguage").add(language);
+        return mapper.writeValueAsString(doc);
     }
 
     private static String record(String name) {
