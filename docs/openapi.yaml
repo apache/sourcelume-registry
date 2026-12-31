@@ -363,6 +363,15 @@ components:
               name:
                 type: string
                 minLength: 1
+              id:
+                type: string
+                format: uri
+                description: "Optional. IRI identifying the party itself — e.g. the\
+                  \ party's homepage, or a DID such as did:web:example.com. Maps to\
+                  \ @id, so the creator becomes an identified node. It names who the\
+                  \ creator is, not a Sourcelume record, so a signer can be matched\
+                  \ to the party asserting this record. Omit when the party has no\
+                  \ stable identifier."
               role:
                 type: string
                 enum:
@@ -424,6 +433,56 @@ components:
                 format: date-time
           description: "Ordered chain of custody events, earliest first. A single-hop\
             \ dataset has exactly one entry."
+        inLanguage:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            pattern: "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$"
+          description: "Optional. The natural languages of the dataset's content,\
+            \ as BCP 47 language tags (e.g. 'da', 'de-AT', 'zh-Hant'). Use 'zxx' for\
+            \ content with no linguistic content (e.g. source code only) and 'mul'\
+            \ when the languages are too many to list. Validation checks the shape\
+            \ of a tag, not that it is registered. Maps to schema:inLanguage, as in\
+            \ Croissant."
+        wasDerivedFrom:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            format: uri
+          description: "Optional. The datasets this dataset was derived from: filtered,\
+            \ translated, generated from, transcribed or otherwise transformed. Each\
+            \ entry is an IRI, normally the `id` of another ProvenanceRecord; any\
+            \ other dataset IRI is allowed when no record exists. Says which data\
+            \ went in; who did the work stays in `custodyChain`. Maps to prov:wasDerivedFrom."
+        distribution:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+            - contentUrl
+            - sha256
+            additionalProperties: true
+            properties:
+              contentUrl:
+                type: string
+                format: uri
+                description: Where the file can be fetched.
+              sha256:
+                type: string
+                pattern: "^[0-9a-fA-F]{64}$"
+                description: "SHA-256 checksum of the file's content, as 64 hexadecimal\
+                  \ characters."
+          description: "Optional. The files this record's claim covers, so a signature\
+            \ over the record names the exact artifacts it describes rather than just\
+            \ a dataset name. Each entry names one file by `contentUrl` and carries\
+            \ its SHA-256 checksum in `sha256` (lowercase or uppercase hex). Mirrors\
+            \ the per-FileObject `sha256` of Croissant's `distribution`; weaker algorithms\
+            \ such as md5 are deliberately not offered."
       $id: https://sourcelume.apache.org/schema/0.0.1/sourcelume.schema.json
     TrainingProvenanceRecord:
       type: object
@@ -492,6 +551,13 @@ components:
               name:
                 type: string
                 minLength: 1
+              id:
+                type: string
+                format: uri
+                description: "Optional. IRI identifying the party itself — e.g. the\
+                  \ party's homepage, or a DID such as did:web:example.com. Maps to\
+                  \ @id, so the creator becomes an identified node. Same meaning as\
+                  \ in ProvenanceRecord."
               role:
                 type: string
                 enum:
@@ -556,6 +622,16 @@ components:
                   \ came from this dataset, between 0 and 1."
                 maximum: 1
                 minimum: 0
+              inLanguage:
+                type: array
+                minItems: 1
+                uniqueItems: true
+                items:
+                  type: string
+                  pattern: "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$"
+                description: "Optional. The languages of the slice drawn from a multilingual\
+                  \ dataset, as BCP 47 language tags. Same rules as `inLanguage` on\
+                  \ ProvenanceRecord."
           description: "The datasets the model was trained on, in no particular order.\
             \ Required unless `disclosure` is 'undisclosed'."
         note:
@@ -563,6 +639,29 @@ components:
           minLength: 1
           description: "Optional. Free-text qualifier for the claim, e.g. where the\
             \ full list is published, or whether `tokens` are per epoch or in total."
+        distribution:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+            - contentUrl
+            - sha256
+            additionalProperties: true
+            properties:
+              contentUrl:
+                type: string
+                format: uri
+                description: Where the file can be fetched.
+              sha256:
+                type: string
+                pattern: "^[0-9a-fA-F]{64}$"
+                description: "SHA-256 checksum of the file's content, as 64 hexadecimal\
+                  \ characters."
+          description: "Optional. The files this record's claim covers — for a model,\
+            \ its artifacts such as weights or checkpoints. Same shape and meaning\
+            \ as in ProvenanceRecord: each entry names one file by `contentUrl` and\
+            \ carries its SHA-256 checksum in `sha256`."
       $id: https://sourcelume.apache.org/schema/0.0.1/sourcelume-training.schema.json
     IncompleteRecordSubmission:
       type: object

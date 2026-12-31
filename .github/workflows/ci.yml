@@ -43,12 +43,12 @@ jobs:
       # own: the validators and docs/openapi.yaml embed the spec's schemas. To
       # pick up a newer spec, change the revision here in a pull request - its
       # CI run and the regenerated docs/openapi.yaml then show the effect.
-      # b5ab8e7: "Add TrainingProvenanceRecord" (sourcelume-spec #10).
+      # 81d30e8: "Add optional fields for languages and derived datasets" (sourcelume-spec #17).
       - name: Checkout spec
         uses: actions/checkout@v4
         with:
           repository: apache/sourcelume-spec
-          ref: b5ab8e7b36ed84c43c19e7e1b4ae816bee53427c
+          ref: 81d30e8e2bc2b0d1a32c195c0f15bcdedaff8af2
           path: spec
 
       - name: Set up JDK 21
