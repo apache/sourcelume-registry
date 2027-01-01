@@ -214,8 +214,8 @@ class ShaclRecordValidatorTest {
 
     @Test
     void invalidLanguageTagFails() throws IOException {
-        ValidationResult result = validator.validate(
-                datasetWithLanguageAndDerivation("not a language!", "https://example.org/datasets/source"));
+        String json = datasetWithLanguageAndDerivation("not a language!", "https://example.org/datasets/source");
+        ValidationResult result = validator.validate(json);
         assertFalse(result.conforms());
         assertTrue(result.issues().stream().anyMatch(i -> i.path().contains("inLanguage")));
     }
@@ -225,21 +225,21 @@ class ShaclRecordValidatorTest {
         ObjectMapper mapper = new ObjectMapper();
         ObjectNode doc = (ObjectNode) mapper.readTree(record("valid-minimal.jsonld"));
         doc.put("http://www.w3.org/ns/prov#wasDerivedFrom", "not an identifier");
-        ValidationResult result = validator.validate(mapper.writeValueAsString(doc));
+        String json = mapper.writeValueAsString(doc);
+        ValidationResult result = validator.validate(json);
         assertFalse(result.conforms());
         assertTrue(result.issues().stream().anyMatch(i -> i.path().contains("wasDerivedFrom")));
     }
 
     @Test
     void invalidTrainingLanguageTagFails() throws IOException {
-        ValidationResult result = validator.validate(trainingWithLanguage("not a language!"));
+        String json = trainingWithLanguage("not a language!");
+        ValidationResult result = validator.validate(json);
         assertFalse(result.conforms());
         assertEquals(1, result.issues().size(), () -> String.valueOf(result.issues()));
-        // Jena reports a nested entry-shape violation at the parent trainingData path.
         assertTrue(
-                result.issues().stream()
-                        .anyMatch(i ->
-                                i.path().contains("trainingData") && i.message().contains("TrainingDataEntryShape")),
+                result.issues().get(0).path().contains("trainingData")
+                        && result.issues().get(0).message().contains("TrainingDataEntryShape"),
                 () -> String.valueOf(result.issues()));
     }
 
