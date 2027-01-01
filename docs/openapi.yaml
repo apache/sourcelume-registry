@@ -71,6 +71,15 @@ components:
       properties:
         error:
           type: string
+    DerivationResponse:
+      type: object
+      properties:
+        dataset:
+          type: string
+        recordStatus:
+          $ref: "#/components/schemas/RecordStatus"
+        lookupFailed:
+          type: boolean
     ErrorResponse:
       type: object
       properties:
@@ -125,6 +134,10 @@ components:
           type: string
         disclosure:
           type: string
+        inLanguage:
+          type: array
+          items:
+            type: string
         trainingData:
           type: array
           items:
@@ -133,6 +146,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CustodyEventResponse"
+        wasDerivedFrom:
+          type: array
+          items:
+            $ref: "#/components/schemas/DerivationResponse"
         validationIssues:
           type: string
         sha256:
@@ -217,6 +234,10 @@ components:
         share:
           type: number
           format: double
+        inLanguage:
+          type: array
+          items:
+            type: string
         recordStatus:
           $ref: "#/components/schemas/RecordStatus"
         lookupFailed:
@@ -1015,9 +1036,9 @@ paths:
       summary: "Search stored records by type, status and facets"
       description: "Returns the records of one logical type in one validation status.\
         \ Facet values of the same facet match any of them (OR), different facets\
-        \ must all match (AND). Filtering happens before the limit is applied. References\
-        \ are not resolved here; use GET /records/{id} for a record with its trainingData\
-        \ or custodyChain state."
+        \ must all match (AND). Each facet takes at most 100 values. Filtering happens\
+        \ before the limit is applied. References are not resolved here; use GET /records/{id}\
+        \ for a record with its trainingData, custodyChain or wasDerivedFrom state."
       tags:
       - Records
       parameters:
@@ -1030,6 +1051,22 @@ paths:
             type: string
       - description: Exact custodyChain agent IRI; repeat to match any of several
         name: custodyAgent
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+      - description: Exact wasDerivedFrom IRI; repeat to match any of several
+        name: derivedFrom
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+      - description: "Exact BCP 47 tag, ignoring case (de does not match de-AT), of\
+          \ a dataset's or a model's trainingData inLanguage; repeat to match any\
+          \ of several"
+        name: language
         in: query
         schema:
           type: array

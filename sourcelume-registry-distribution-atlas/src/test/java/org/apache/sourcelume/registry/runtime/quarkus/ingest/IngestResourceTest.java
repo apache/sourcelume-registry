@@ -516,9 +516,9 @@ class IngestResourceTest {
         assertEquals(
                 List.of(
                         new IngestResource.TrainingDataResponse(
-                                RECORD_ID, "pretraining", 1000L, 0.5, RecordStatus.VALIDATED, null),
+                                RECORD_ID, "pretraining", 1000L, 0.5, null, RecordStatus.VALIDATED, null),
                         new IngestResource.TrainingDataResponse(
-                                UNREGISTERED_DATASET, "pretraining", 1000L, 0.5, null, null)),
+                                UNREGISTERED_DATASET, "pretraining", 1000L, 0.5, null, null, null)),
                 body.trainingData());
     }
 
