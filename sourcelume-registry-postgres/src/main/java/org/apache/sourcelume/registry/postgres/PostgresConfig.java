@@ -31,8 +31,10 @@ final class PostgresConfig {
     private final String password;
 
     PostgresConfig(String jdbcUrl, String username, String password) {
-        this.jdbcUrl = Objects.requireNonNull(jdbcUrl, "jdbcUrl");
-        if (jdbcUrl.isBlank()) throw new IllegalArgumentException("Missing sourcelume.postgres.jdbc-url");
+        if (jdbcUrl == null || jdbcUrl.isBlank()) {
+            throw new IllegalArgumentException("Missing sourcelume.postgres.jdbc-url");
+        }
+        this.jdbcUrl = jdbcUrl;
         this.username = username;
         this.password = password;
     }

@@ -1,0 +1,76 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "sl": "https://sourcelume.apache.org/ns#",
+    "dct": "http://purl.org/dc/terms/",
+    "schema": "https://schema.org/",
+    "spdx": "http://spdx.org/rdf/terms#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+
+    "id": "@id",
+    "type": "@type",
+
+    "ProvenanceRecord": "sl:ProvenanceRecord",
+    "TrainingProvenanceRecord": "sl:TrainingProvenanceRecord",
+
+    "identifier": "dct:identifier",
+    "name": "schema:name",
+    "version": "schema:version",
+    "license": {
+      "@id": "dct:license",
+      "@type": "@id"
+    },
+    "licenseScope": "sl:licenseScope",
+    "licenseNote": "sl:licenseNote",
+    "licenseCategory": "sl:licenseCategory",
+    "licenseHistory": "sl:licenseHistory",
+    "creator": "schema:creator",
+    "role": "sl:role",
+    "created": {
+      "@id": "dct:created",
+      "@type": "xsd:dateTime"
+    },
+    "added": {
+      "@id": "schema:datePublished",
+      "@type": "xsd:dateTime"
+    },
+    "contentCreated": {
+      "@id": "schema:dateCreated",
+      "@type": "xsd:dateTime"
+    },
+    "contentCreatedEnd": {
+      "@id": "sl:contentCreatedEnd",
+      "@type": "xsd:dateTime"
+    },
+    "origin": "sl:origin",
+    "custodyChain": "sl:custodyChain",
+    "agent": {
+      "@id": "schema:agent",
+      "@type": "@id"
+    },
+    "action": "sl:action",
+    "startTime": {
+      "@id": "schema:startTime",
+      "@type": "xsd:dateTime"
+    },
+
+    "trainingData": "sl:trainingData",
+    "dataset": {
+      "@id": "sl:dataset",
+      "@type": "@id"
+    },
+    "phase": "sl:phase",
+    "tokens": {
+      "@id": "sl:tokens",
+      "@type": "xsd:integer"
+    },
+    "share": {
+      "@id": "sl:share",
+      "@type": "xsd:double"
+    },
+    "disclosure": "sl:disclosure",
+    "note": "sl:note",
+    "inLanguage": "sl:inLanguage",
+    "wasDerivedFrom": "sl:wasDerivedFrom"
+  }
+}

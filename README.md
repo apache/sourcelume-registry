@@ -124,16 +124,21 @@ Both distributions expose the same record API on port `8082`:
 | Endpoint | Purpose |
 |---|---|
 | `POST /records/validate` | Validate a record without storing it |
-| `POST /records` | Submit a record or correct an incomplete record |
+| `POST /records` | Submit a record or correct an incomplete record; as `multipart/form-data`, with attachments |
 | `GET /records` | Search stored records by type, status and exact facet filters |
 | `GET /records/{id}` | Read a record and its validation status |
 | `GET /records/{id}/document` | Retrieve the exact submitted bytes and SHA-256 ETag |
+| `GET /records/{id}/attachments` | List the files stored with a record, such as a detached signature |
+| `GET /records/{id}/attachments/{name}` | Retrieve one attachment exactly as uploaded |
 
 Search requires `type` and `status` and accepts the repeatable facet filters
-`license`, `trainingDataset`, `creatorName` and `custodyAgent`:
+`license`, `trainingDataset`, `creatorName`, `custodyAgent`, `language` and
+`derivedFrom` (at most 100 values each):
 
 ```bash
 curl -s "http://localhost:8082/records?type=TrainingProvenanceRecord&status=VALIDATED&trainingDataset=https://example.org/records/dataset-a" | jq .
+curl -s "http://localhost:8082/records?type=ProvenanceRecord&status=VALIDATED&language=da" | jq .
+curl -s "http://localhost:8082/records?type=ProvenanceRecord&status=VALIDATED&derivedFrom=https://example.org/records/dataset-a" | jq .
 ```
 
 For example, submit a record and use the returned `Location` header to read it:

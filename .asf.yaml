@@ -26,6 +26,9 @@ github:
   description: "Apache Sourcelume Registry: reference registry for AI training-data provenance records"
   homepage: https://sourcelume.apache.org
 
+  dependabot_alerts: true
+  dependabot_updates: true
+
   features:
     issues: true
 

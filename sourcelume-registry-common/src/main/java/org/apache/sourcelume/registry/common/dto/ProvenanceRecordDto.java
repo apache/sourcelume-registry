@@ -82,6 +82,10 @@ public class ProvenanceRecordDto {
     @JsonFormat(with = JsonFormat.Feature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
     private List<DistributionDto> distribution;
 
+    private List<String> inLanguage;
+
+    private List<String> wasDerivedFrom;
+
     public ProvenanceRecordDto() {}
 
     public Object getContext() {
@@ -248,5 +252,21 @@ public class ProvenanceRecordDto {
                 + identifier + '\'' + ", name='"
                 + name + '\'' + ", license='"
                 + license + '\'' + '}';
+    }
+
+    public List<String> getInLanguage() {
+        return inLanguage;
+    }
+
+    public void setInLanguage(List<String> inLanguage) {
+        this.inLanguage = inLanguage;
+    }
+
+    public List<String> getWasDerivedFrom() {
+        return wasDerivedFrom;
+    }
+
+    public void setWasDerivedFrom(List<String> wasDerivedFrom) {
+        this.wasDerivedFrom = wasDerivedFrom;
     }
 }

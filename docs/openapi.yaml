@@ -18,6 +18,30 @@
 openapi: 3.1.0
 components:
   schemas:
+    AttachmentInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        mediaType:
+          type: string
+        size:
+          type: integer
+          format: int32
+    AttachmentsResponse:
+      type: object
+      properties:
+        qualifiedName:
+          type: string
+        sha256:
+          type: string
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttachmentInfo"
+    BinaryPart:
+      type: string
+      format: binary
     ConflictResponse:
       type: object
       properties:
@@ -47,6 +71,15 @@ components:
       properties:
         error:
           type: string
+    DerivationResponse:
+      type: object
+      properties:
+        dataset:
+          type: string
+        recordStatus:
+          $ref: "#/components/schemas/RecordStatus"
+        lookupFailed:
+          type: boolean
     ErrorResponse:
       type: object
       properties:
@@ -101,6 +134,10 @@ components:
           type: string
         disclosure:
           type: string
+        inLanguage:
+          type: array
+          items:
+            type: string
         trainingData:
           type: array
           items:
@@ -109,6 +146,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CustodyEventResponse"
+        wasDerivedFrom:
+          type: array
+          items:
+            $ref: "#/components/schemas/DerivationResponse"
         validationIssues:
           type: string
         sha256:
@@ -122,6 +163,22 @@ components:
       enum:
       - INCOMPLETE
       - VALIDATED
+    RecordWithAttachments:
+      type: object
+      required:
+      - record
+      properties:
+        record:
+          type: string
+          format: binary
+          description: "The record as a file part, Content-Type application/ld+json\
+            \ or application/json"
+        attachment:
+          type: array
+          items:
+            $ref: "#/components/schemas/BinaryPart"
+          description: "Zero or more file parts. The filename becomes the attachment's\
+            \ name, the part's Content-Type its media type."
     SearchResponse:
       type: object
       properties:
@@ -177,6 +234,10 @@ components:
         share:
           type: number
           format: double
+        inLanguage:
+          type: array
+          items:
+            type: string
         recordStatus:
           $ref: "#/components/schemas/RecordStatus"
         lookupFailed:
@@ -323,6 +384,15 @@ components:
               name:
                 type: string
                 minLength: 1
+              id:
+                type: string
+                format: uri
+                description: "Optional. IRI identifying the party itself — e.g. the\
+                  \ party's homepage, or a DID such as did:web:example.com. Maps to\
+                  \ @id, so the creator becomes an identified node. It names who the\
+                  \ creator is, not a Sourcelume record, so a signer can be matched\
+                  \ to the party asserting this record. Omit when the party has no\
+                  \ stable identifier."
               role:
                 type: string
                 enum:
@@ -384,6 +454,56 @@ components:
                 format: date-time
           description: "Ordered chain of custody events, earliest first. A single-hop\
             \ dataset has exactly one entry."
+        inLanguage:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            pattern: "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$"
+          description: "Optional. The natural languages of the dataset's content,\
+            \ as BCP 47 language tags (e.g. 'da', 'de-AT', 'zh-Hant'). Use 'zxx' for\
+            \ content with no linguistic content (e.g. source code only) and 'mul'\
+            \ when the languages are too many to list. Validation checks the shape\
+            \ of a tag, not that it is registered. Maps to schema:inLanguage, as in\
+            \ Croissant."
+        wasDerivedFrom:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            format: uri
+          description: "Optional. The datasets this dataset was derived from: filtered,\
+            \ translated, generated from, transcribed or otherwise transformed. Each\
+            \ entry is an IRI, normally the `id` of another ProvenanceRecord; any\
+            \ other dataset IRI is allowed when no record exists. Says which data\
+            \ went in; who did the work stays in `custodyChain`. Maps to prov:wasDerivedFrom."
+        distribution:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+            - contentUrl
+            - sha256
+            additionalProperties: true
+            properties:
+              contentUrl:
+                type: string
+                format: uri
+                description: Where the file can be fetched.
+              sha256:
+                type: string
+                pattern: "^[0-9a-fA-F]{64}$"
+                description: "SHA-256 checksum of the file's content, as 64 hexadecimal\
+                  \ characters."
+          description: "Optional. The files this record's claim covers, so a signature\
+            \ over the record names the exact artifacts it describes rather than just\
+            \ a dataset name. Each entry names one file by `contentUrl` and carries\
+            \ its SHA-256 checksum in `sha256` (lowercase or uppercase hex). Mirrors\
+            \ the per-FileObject `sha256` of Croissant's `distribution`; weaker algorithms\
+            \ such as md5 are deliberately not offered."
       $id: https://sourcelume.apache.org/schema/0.0.1/sourcelume.schema.json
     TrainingProvenanceRecord:
       type: object
@@ -452,6 +572,13 @@ components:
               name:
                 type: string
                 minLength: 1
+              id:
+                type: string
+                format: uri
+                description: "Optional. IRI identifying the party itself — e.g. the\
+                  \ party's homepage, or a DID such as did:web:example.com. Maps to\
+                  \ @id, so the creator becomes an identified node. Same meaning as\
+                  \ in ProvenanceRecord."
               role:
                 type: string
                 enum:
@@ -516,6 +643,16 @@ components:
                   \ came from this dataset, between 0 and 1."
                 maximum: 1
                 minimum: 0
+              inLanguage:
+                type: array
+                minItems: 1
+                uniqueItems: true
+                items:
+                  type: string
+                  pattern: "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$"
+                description: "Optional. The languages of the slice drawn from a multilingual\
+                  \ dataset, as BCP 47 language tags. Same rules as `inLanguage` on\
+                  \ ProvenanceRecord."
           description: "The datasets the model was trained on, in no particular order.\
             \ Required unless `disclosure` is 'undisclosed'."
         note:
@@ -523,6 +660,29 @@ components:
           minLength: 1
           description: "Optional. Free-text qualifier for the claim, e.g. where the\
             \ full list is published, or whether `tokens` are per epoch or in total."
+        distribution:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+            - contentUrl
+            - sha256
+            additionalProperties: true
+            properties:
+              contentUrl:
+                type: string
+                format: uri
+                description: Where the file can be fetched.
+              sha256:
+                type: string
+                pattern: "^[0-9a-fA-F]{64}$"
+                description: "SHA-256 checksum of the file's content, as 64 hexadecimal\
+                  \ characters."
+          description: "Optional. The files this record's claim covers — for a model,\
+            \ its artifacts such as weights or checkpoints. Same shape and meaning\
+            \ as in ProvenanceRecord: each entry names one file by `contentUrl` and\
+            \ carries its SHA-256 checksum in `sha256`."
       $id: https://sourcelume.apache.org/schema/0.0.1/sourcelume-training.schema.json
     IncompleteRecordSubmission:
       type: object
@@ -765,7 +925,12 @@ paths:
       summary: Submit a provenance record
       description: "Validates the record synchronously and stores it byte-identical\
         \ with its verdict: VALIDATED (published, no longer changeable) or INCOMPLETE\
-        \ (carries its issues, corrected by resubmitting)."
+        \ (carries its issues, corrected by resubmitting). As multipart/form-data,\
+        \ the record comes with attached files, such as a detached signature, stored\
+        \ next to it and bound to its exact bytes: a resubmission of an INCOMPLETE\
+        \ record replaces the record and its attachments together, and a VALIDATED\
+        \ record never changes, attachments included. The registry stores attachments\
+        \ as opaque bytes and does not verify them."
       tags:
       - Records
       requestBody:
@@ -773,6 +938,12 @@ paths:
           a nonblank id that fail spec validation are also accepted and stored as
           INCOMPLETE with their validation issues.
         content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/RecordWithAttachments"
+            encoding:
+              record:
+                contentType: "application/ld+json, application/json"
           application/ld+json:
             examples:
               dataset:
@@ -818,7 +989,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/IngestResponse"
         "400":
-          description: "Not valid UTF-8, an unparseable document, or no usable id"
+          description: "Not valid UTF-8, an unparseable document, or no usable id;\
+            \ for multipart, also a missing or repeated record part, an unknown part,\
+            \ an attachment without a filename or Content-Type, an attachment name\
+            \ outside A-Z a-z 0-9 . _ - (or '.' or '..'), an empty attachment, or\
+            \ a duplicate attachment name"
           content:
             application/json:
               schema:
@@ -831,13 +1006,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/ConflictResponse"
         "413":
-          description: The document exceeds the storage size limit
+          description: The document or the attachments exceed the storage limits
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "415":
-          description: Unsupported content type
+          description: "Unsupported content type, or a multipart record part that\
+            \ is not application/ld+json or application/json"
         "502":
           description: The backend answered with an error or with data the registry
             could not read
@@ -860,9 +1036,9 @@ paths:
       summary: "Search stored records by type, status and facets"
       description: "Returns the records of one logical type in one validation status.\
         \ Facet values of the same facet match any of them (OR), different facets\
-        \ must all match (AND). Filtering happens before the limit is applied. References\
-        \ are not resolved here; use GET /records/{id} for a record with its trainingData\
-        \ or custodyChain state."
+        \ must all match (AND). Each facet takes at most 100 values. Filtering happens\
+        \ before the limit is applied. References are not resolved here; use GET /records/{id}\
+        \ for a record with its trainingData, custodyChain or wasDerivedFrom state."
       tags:
       - Records
       parameters:
@@ -875,6 +1051,22 @@ paths:
             type: string
       - description: Exact custodyChain agent IRI; repeat to match any of several
         name: custodyAgent
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+      - description: Exact wasDerivedFrom IRI; repeat to match any of several
+        name: derivedFrom
+        in: query
+        schema:
+          type: array
+          items:
+            type: string
+      - description: "Exact BCP 47 tag, ignoring case (de does not match de-AT), of\
+          \ a dataset's or a model's trainingData inLanguage; repeat to match any\
+          \ of several"
+        name: language
         in: query
         schema:
           type: array
@@ -948,6 +1140,18 @@ paths:
         description: "A dataset or model provenance record as JSON-LD. Non-conforming\
           \ records, including records without an id, return 422 with validation issues."
         content:
+          application/ld+json:
+            examples:
+              dataset:
+                $ref: "#/components/examples/DatasetRecord"
+              model:
+                $ref: "#/components/examples/TrainingRecord"
+              incomplete:
+                $ref: "#/components/examples/IncompleteRecord"
+              missingId:
+                $ref: "#/components/examples/MissingRecordId"
+            schema:
+              $ref: "#/components/schemas/RecordValidationRequest"
           application/json:
             examples:
               dataset:
@@ -1006,6 +1210,102 @@ paths:
                 $ref: "#/components/schemas/RecordResponse"
         "404":
           description: No record for this id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: The backend answered with an error or with data the registry
+            could not read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: The backend is unavailable; retry later
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /records/{id}/attachments:
+    get:
+      summary: List the files attached to a record
+      description: "Names, media types and sizes of the files stored with the record,\
+        \ such as a detached signature. Every attachment is bound to the document\
+        \ digest reported here."
+      tags:
+      - Records
+      parameters:
+      - description: The record's id (IRI); encode it when calling the API directly
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The record's attachments; an empty list when it has none
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttachmentsResponse"
+        "404":
+          description: No record for this id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: The backend answered with an error or with data the registry
+            could not read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: The backend is unavailable; retry later
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /records/{id}/attachments/{name}:
+    get:
+      summary: Get one file attached to a record
+      description: "Returns the attachment byte-identical to the uploaded part, with\
+        \ the media type it was uploaded with, as a download (Content-Disposition:\
+        \ attachment, nosniff, Content-Security-Policy: sandbox). Verify it against\
+        \ GET /records/{id}/document, whose bytes it is bound to."
+      tags:
+      - Records
+      parameters:
+      - description: The record's id (IRI); encode it when calling the API directly
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - description: The attachment's name
+        name: name
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: "The attachment, as uploaded, in the media type it was uploaded\
+            \ with"
+          headers:
+            ETag:
+              description: The attachment's sha256 digest
+              schema:
+                type: string
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: "No record for this id, or no attachment of this name"
           content:
             application/json:
               schema:

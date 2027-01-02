@@ -181,7 +181,7 @@ class IngestResourceHttpTest {
     }
 
     @Test
-    void acceptsAndReadsRecordWithSingleObjectDistribution() {
+    void rejectsRecordWithSingleObjectDistribution() {
         String id = "https://sourcelume.apache.org/records/http-single-distribution-" + UUID.randomUUID();
         String body =
                 """
@@ -213,8 +213,8 @@ class IngestResourceHttpTest {
                 .when()
                 .post("/records/validate")
                 .then()
-                .statusCode(200)
-                .body("conforms", equalTo(true));
+                .statusCode(422)
+                .body("conforms", equalTo(false));
 
         given().contentType("application/ld+json")
                 .body(body)
@@ -222,13 +222,13 @@ class IngestResourceHttpTest {
                 .post("/records")
                 .then()
                 .statusCode(201)
-                .body("recordStatus", equalTo("VALIDATED"));
+                .body("recordStatus", equalTo("INCOMPLETE"));
 
         given().urlEncodingEnabled(false)
                 .when()
                 .get("/records/" + URLEncoder.encode(id, StandardCharsets.UTF_8))
                 .then()
                 .statusCode(200)
-                .body("recordStatus", equalTo("VALIDATED"));
+                .body("recordStatus", equalTo("INCOMPLETE"));
     }
 }

@@ -21,5 +21,7 @@ public enum RecordFacet {
     LICENSE,
     TRAINING_DATASET,
     CREATOR_NAME,
-    CUSTODY_AGENT
+    CUSTODY_AGENT,
+    LANGUAGE,
+    DERIVED_FROM
 }
